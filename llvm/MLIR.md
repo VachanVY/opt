@@ -1,5 +1,5 @@
 # MLIR
-* [](https://www.youtube.com/redirect?event=video_description&redir_token=QUM4Zm9rUUNrRUU2Ulc3Y3ZaMmItbjl0dkNmcXxBTl9pYzRkMngwYTBROThvYW4xNkhDLU9CVEI0cFRVQWcxM1AyX0VoYkxuTi05anhRUm1UUWNzMFlLTXE1RlBaamM0d0xpalc2NHc0WTZqZjVKRWpDMDR2SW1rX1VMU0piZVZw&q=https%3A%2F%2Fllvm.org%2Fdevmtg%2F2020-09%2Fslides%2FMLIR_Tutorial.pdf&v=Y4SvqTtOIDk)
+* [MLIR Tutorial pdf](https://llvm.org/devmtg/2020-09/slides/MLIR_Tutorial.pdf)
 
 ## [MLIR Tutorial](https://www.youtube.com/watch?v=Y4SvqTtOIDk)
 
