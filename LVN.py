@@ -7,7 +7,13 @@ from CFG import getBasicBlocks
 def isCommutative(op: str):
     return op in ("add", "mul")
 
+def isBinaryOp(op: str):
+    return op in ("add", "sub", "mul", "div", "mod", "and", "or", "xor", "shl", "shr")
 class LVN:
+    def __init__(self, constProp: bool = False, constFold: bool = False) -> None:
+        self.constProp = constProp
+        self.constFold = constFold
+
     def __getValNum(self, arg:str):
         """get a unique value number for arg"""
         if arg not in self.allVarToValNum:
@@ -47,24 +53,41 @@ class LVN:
         self.valnumToUniqueVar = dict()
         self.uniqueVarToValNum = dict()
         self.allVarToValNum = dict()
+        self.valnumToRVal = dict()
 
     # x: int = add a b; # forget this after reassignment
     # x: int = const 0;
     def __invalidate(self, variable: str):
-        """Forget expressions whose only known copy was overwritten."""
         for instrTuple, uniqueVar in list(self.rvalToUniqueVar.items()):
             if uniqueVar == variable:
                 del self.rvalToUniqueVar[instrTuple]
+
+    # return true if instr opcode is "id"
+    def __constPropHelper(self, instr:Instruction, newInstr:Instruction):
+        if instr["op"] != "id":
+            return False
+
+        idVar = instr["args"][0]
+        sourceValnum = self.allVarToValNum[idVar]
+        self.allVarToValNum[instr["dest"]] = sourceValnum
+
+        sourceInstrTuple = self.valnumToRVal.get(sourceValnum)
+        if sourceInstrTuple is not None and sourceInstrTuple[0] == "const":
+            newInstr["op"] = "const"
+            newInstr["value"] = sourceInstrTuple[1]
+            newInstr.pop("args", None)
+
+        return True
 
     def __lvn_helper(self, BB: BasicBlock):
         self.__resetTables()
         newBB:BasicBlock = []
         for instr in BB:
-            new_instr = dict(instr)
+            newInstr = dict(instr)
 
             # Replace each argument with the canonical variable for its value.
             if "args" in instr:
-                new_instr["args"] = [
+                newInstr["args"] = [
                     self.valnumToUniqueVar[self.__getValNum(arg)]
                     for arg in instr["args"]
                 ]
@@ -82,32 +105,39 @@ class LVN:
                     self.valnumToUniqueVar[valnum] = dest
                     self.uniqueVarToValNum[dest] = valnum
                     self.allVarToValNum[dest] = valnum
-                newBB.append(new_instr)
+                newBB.append(newInstr)
                 continue
 
             dest = instr["dest"]
             self.__invalidate(dest)
             instrTuple = self.__getTuple(instr)
 
+            # Common Subexpression Elimination
             if instrTuple in self.rvalToUniqueVar:
                 # sum2: int = add a, b => sum2: int = id sum1
                 uniqueVar = self.rvalToUniqueVar[instrTuple]
-                new_instr["op"] = "id"
-                new_instr["args"] = [uniqueVar]
-                new_instr.pop("value", None)
+                newInstr["op"] = "id"
+                newInstr["args"] = [uniqueVar]
+                newInstr.pop("value", None)
 
                 # `dest` now holds the same value as the original result.
                 self.allVarToValNum[dest] = self.uniqueVarToValNum[uniqueVar]
             else:
-                # This is the first computation of this value in the block.
-                valnum = self.currValNum
-                self.currValNum += 1
-                self.rvalToUniqueVar[instrTuple] = dest
-                self.valnumToUniqueVar[valnum] = dest
-                self.uniqueVarToValNum[dest] = valnum
-                self.allVarToValNum[dest] = valnum
+                instrHandled = False
+                # ConstPropagation
+                if self.constProp:
+                    instrHandled = self.__constPropHelper(instr, newInstr)
 
-            newBB.append(new_instr)
+                if not instrHandled:
+                    valnum = self.currValNum
+                    self.currValNum += 1
+                    self.rvalToUniqueVar[instrTuple] = dest
+                    self.valnumToUniqueVar[valnum] = dest
+                    self.uniqueVarToValNum[dest] = valnum
+                    self.allVarToValNum[dest] = valnum
+                    self.valnumToRVal[valnum] = instrTuple
+
+            newBB.append(newInstr)
         return newBB
 
 
@@ -126,7 +156,7 @@ class LVN:
 if __name__ == "__main__":
     program = json.load(sys.stdin)
 
-    lvn = LVN()
+    lvn = LVN("-p" in sys.argv, "-f" in sys.argv)
     lvn(program)
 
     json.dump(program, sys.stdout)
