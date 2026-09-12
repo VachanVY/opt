@@ -17,6 +17,17 @@ def isBinaryOp(op: str):
 def isUnaryOp(op: str):
     return op in ("not",)
 
+def last_writes(instrs: BasicBlock):
+    out = [False] * len(instrs)
+    seen = set()
+    for idx, instr in reversed(list(enumerate(instrs))):
+        if "dest" in instr:
+            dest = instr["dest"]
+            if dest not in seen:
+                out[idx] = True
+                seen.add(dest)
+    return out
+
 class LVN:
     def __init__(self, constProp: bool = False, constFold: bool = False) -> None:
         self.constProp = constProp
@@ -158,7 +169,7 @@ class LVN:
     def __lvn_helper(self, BB: BasicBlock):
         self.__resetTables()
         newBB:BasicBlock = []
-        for instr in BB:
+        for instr, is_last_write in zip(BB, last_writes(BB)):
             newInstr = dict(instr)
 
             # Replace each argument with the canonical variable for its value.
@@ -216,12 +227,14 @@ class LVN:
                 if not instrHandled:
                     valnum = self.currValNum
                     self.currValNum += 1
-                    self.valnumToUniqueVar[valnum] = dest
-                    self.uniqueVarToValNum[dest] = valnum
+                    var = dest if is_last_write else f"lvn.{valnum}"
+                    newInstr["dest"] = var
+                    self.valnumToUniqueVar[valnum] = var
+                    self.uniqueVarToValNum[var] = valnum
                     self.allVarToValNum[dest] = valnum
                     self.valnumToRVal[valnum] = instrTuple
                     if instrTuple[0] != "const":
-                        self.rvalToUniqueVar[instrTuple] = dest
+                        self.rvalToUniqueVar[instrTuple] = var
 
             newBB.append(newInstr)
         return newBB
