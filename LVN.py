@@ -8,7 +8,15 @@ def isCommutative(op: str):
     return op in ("add", "mul")
 
 def isBinaryOp(op: str):
-    return op in ("add", "sub", "mul", "div", "mod", "and", "or", "xor", "shl", "shr")
+    return op in (
+        "add", "sub", "mul", "div",
+        "eq", "lt", "gt", "le", "ge",
+        "and", "or",
+    )
+
+def isUnaryOp(op: str):
+    return op in ("not",)
+
 class LVN:
     def __init__(self, constProp: bool = False, constFold: bool = False) -> None:
         self.constProp = constProp
@@ -79,6 +87,74 @@ class LVN:
 
         return True
 
+    def __getConst(self, valnum: int):
+        rval = self.valnumToRVal.get(valnum)
+        if rval is not None and rval[0] == "const":
+            return rval[1]
+        return None
+
+    def __constFoldHelper(self, instrTuple):
+        if not self.constFold:
+            return None
+
+        opcode = instrTuple[0]
+
+        if isUnaryOp(opcode):
+            arg_const = self.__getConst(instrTuple[1])
+            if arg_const is None:
+                return None
+            match opcode:
+                case "not":
+                    return ("const", not arg_const)
+                case _:
+                    return None
+
+        if isBinaryOp(opcode):
+
+            left, right = instrTuple[1], instrTuple[2]
+            left_const = self.__getConst(left)
+            right_const = self.__getConst(right)
+
+            if left_const is not None and right_const is not None:
+                try:
+                    match opcode:
+                        case "add":
+                            return ("const", left_const + right_const)
+                        case "sub":
+                            return ("const", left_const - right_const)
+                        case "mul":
+                            return ("const", left_const * right_const)
+                        case "div":
+                            return ("const", left_const // right_const)
+                        case "eq":
+                            return ("const", left_const == right_const)
+                        case "lt":
+                            return ("const", left_const < right_const)
+                        case "gt":
+                            return ("const", left_const > right_const)
+                        case "le":
+                            return ("const", left_const <= right_const)
+                        case "ge":
+                            return ("const", left_const >= right_const)
+                        case "and":
+                            return ("const", left_const and right_const)
+                        case "or":
+                            return ("const", left_const or right_const)
+                except ZeroDivisionError:
+                    return None
+
+            if opcode in ("eq", "le", "ge") and left == right:
+                return ("const", True)
+
+            if opcode in ("and", "or"):
+                const_val = left_const if left_const is not None else right_const
+                if const_val is None:
+                    return None
+                if (opcode == "and" and not const_val) or (opcode == "or" and const_val):
+                    return ("const", const_val)
+
+        return None
+
     def __lvn_helper(self, BB: BasicBlock):
         self.__resetTables()
         newBB:BasicBlock = []
@@ -112,6 +188,10 @@ class LVN:
             self.__invalidate(dest)
             instrTuple = self.__getTuple(instr)
 
+            foldedTuple = self.__constFoldHelper(instrTuple)
+            if foldedTuple is not None:
+                instrTuple = foldedTuple
+
             # Common Subexpression Elimination
             if instrTuple in self.rvalToUniqueVar:
                 # sum2: int = add a, b => sum2: int = id sum1
@@ -128,18 +208,23 @@ class LVN:
                 if self.constProp:
                     instrHandled = self.__constPropHelper(instr, newInstr)
 
+                if instrTuple[0] == "const":
+                    newInstr["op"] = "const"
+                    newInstr["value"] = instrTuple[1]
+                    newInstr.pop("args", None)
+
                 if not instrHandled:
                     valnum = self.currValNum
                     self.currValNum += 1
-                    self.rvalToUniqueVar[instrTuple] = dest
                     self.valnumToUniqueVar[valnum] = dest
                     self.uniqueVarToValNum[dest] = valnum
                     self.allVarToValNum[dest] = valnum
                     self.valnumToRVal[valnum] = instrTuple
+                    if instrTuple[0] != "const":
+                        self.rvalToUniqueVar[instrTuple] = dest
 
             newBB.append(newInstr)
         return newBB
-
 
     # LVN is done on basic blocks
     def __call__(self, program: Program):
