@@ -17,17 +17,6 @@ def isBinaryOp(op: str):
 def isUnaryOp(op: str):
     return op in ("not",)
 
-def last_writes(instrs: BasicBlock):
-    out = [False] * len(instrs)
-    seen = set()
-    for idx, instr in reversed(list(enumerate(instrs))):
-        if "dest" in instr:
-            dest = instr["dest"]
-            if dest not in seen:
-                out[idx] = True
-                seen.add(dest)
-    return out
-
 class LVN:
     def __init__(self, constProp: bool = False, constFold: bool = False) -> None:
         self.constProp = constProp
@@ -165,11 +154,22 @@ class LVN:
                     return ("const", const_val)
 
         return None
+    @staticmethod
+    def last_writes(instrs: BasicBlock):
+        out = [False] * len(instrs)
+        seen = set()
+        for idx, instr in reversed(list(enumerate(instrs))):
+            if "dest" in instr:
+                dest = instr["dest"]
+                if dest not in seen:
+                    out[idx] = True
+                    seen.add(dest)
+        return out
 
     def __lvn_helper(self, BB: BasicBlock):
         self.__resetTables()
         newBB:BasicBlock = []
-        for instr, is_last_write in zip(BB, last_writes(BB)):
+        for instr, is_last_write in zip(BB, self.last_writes(BB)):
             newInstr = dict(instr)
 
             # Replace each argument with the canonical variable for its value.
