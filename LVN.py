@@ -3,7 +3,10 @@ import json
 
 from Types import *
 from CFG import getBasicBlocks
-  
+
+def isCommutative(op: str):
+    return op in ("add", "mul")
+
 class LVN:
     def __getValNum(self, arg:str):
         """get a unique value number for arg"""
@@ -30,6 +33,11 @@ class LVN:
             for arg in instr.get("args", []):
                 ret.append(self.__getValNum(arg))
 
+            # canonicalize arg orderings if 
+            # not a function call and commutative op
+            if instr["op"] != "call" and isCommutative(instr["op"]):
+                ret[1:] = sorted(ret[1:])
+
         return tuple(ret)
 
     def __resetTables(self):
@@ -40,6 +48,8 @@ class LVN:
         self.uniqueVarToValNum = dict()
         self.allVarToValNum = dict()
 
+    # x: int = add a b; # forget this after reassignment
+    # x: int = const 0;
     def __invalidate(self, variable: str):
         """Forget expressions whose only known copy was overwritten."""
         for instrTuple, uniqueVar in list(self.rvalToUniqueVar.items()):
@@ -60,8 +70,8 @@ class LVN:
                 ]
 
             # Only value-producing, side-effect-free instructions can be CSE'd.
-            isValue = "dest" in instr and instr["op"] != "call"
-            if not isValue:
+            sideEffectValueProduce = "dest" not in instr or instr["op"] == "call"
+            if sideEffectValueProduce:
                 # A call result is a new, unknown value, but it still clobbers
                 # a previous definition of its destination.
                 if "dest" in instr:
