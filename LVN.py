@@ -69,6 +69,13 @@ class LVN:
         for instrTuple, uniqueVar in list(self.rvalToUniqueVar.items()):
             if uniqueVar == variable:
                 del self.rvalToUniqueVar[instrTuple]
+        # y = id x; x = ...; -> later uses of y must not be rewritten to x
+        for valnum, uniqueVar in list(self.valnumToUniqueVar.items()):
+            if uniqueVar == variable:
+                for var, num in self.allVarToValNum.items():
+                    if num == valnum and var != variable:
+                        self.valnumToUniqueVar[valnum] = var
+                        break
 
     # return true if instr opcode is "id"
     def __constPropHelper(self, instr:Instruction, newInstr:Instruction):
