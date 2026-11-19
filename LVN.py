@@ -155,7 +155,7 @@ class LVN:
 
         return None
     @staticmethod
-    def last_writes(instrs: BasicBlock):
+    def last_writes(instrs: list[Instruction]):
         out = [False] * len(instrs)
         seen = set()
         for idx, instr in reversed(list(enumerate(instrs))):
@@ -168,8 +168,8 @@ class LVN:
 
     def __lvn_helper(self, BB: BasicBlock):
         self.__resetTables()
-        newBB:BasicBlock = []
-        for instr, is_last_write in zip(BB, self.last_writes(BB)):
+        newBB = BasicBlock()
+        for instr, is_last_write in zip(BB.Instr, self.last_writes(BB.Instr)):
             newInstr = dict(instr)
 
             # Replace each argument with the canonical variable for its value.
@@ -192,7 +192,7 @@ class LVN:
                     self.valnumToUniqueVar[valnum] = dest
                     self.uniqueVarToValNum[dest] = valnum
                     self.allVarToValNum[dest] = valnum
-                newBB.append(newInstr)
+                newBB.Instr.append(newInstr)
                 continue
 
             dest = instr["dest"]
@@ -236,7 +236,7 @@ class LVN:
                     if instrTuple[0] != "const":
                         self.rvalToUniqueVar[instrTuple] = var
 
-            newBB.append(newInstr)
+            newBB.Instr.append(newInstr)
         return newBB
 
     # LVN is done on basic blocks
@@ -248,7 +248,7 @@ class LVN:
                 newBB = self.__lvn_helper(BB)
                 newBBs.append(newBB)
 
-            function["instrs"] = [instr for BB in newBBs for instr in BB]
+            function["instrs"] = [instr for BB in newBBs for instr in BB.Instr]
 
 
 if __name__ == "__main__":
