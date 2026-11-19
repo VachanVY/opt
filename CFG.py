@@ -1,19 +1,19 @@
 from Types import Function, BasicBlock, Program
 
-def getBasicBlocks(function: Function) -> list[BasicBlock]:
-    curr_block: list[dict] = []
-    blocks: list[list[dict]] = []
-    for instr in function["instrs"]:
-        if "label" in instr or instr.get("op") == "label":
-            if curr_block:
-                blocks.append(curr_block)
-            curr_block = [instr]
-        elif instr.get("op") in ("jmp", "br", "ret"):
-            curr_block.append(instr)
-            blocks.append(curr_block)
-            curr_block = []
+def getBasicBlocks(Function: Function) -> list[BasicBlock]:
+    CurrBlock = BasicBlock()
+    Blocks: list[BasicBlock] = []
+    for Instr in Function["instrs"]:
+        if "label" in Instr or Instr.get("op") == "label":
+            if CurrBlock.Instr:
+                Blocks.append(CurrBlock)
+            CurrBlock = BasicBlock([Instr])
+        elif Instr.get("op") in ("jmp", "br", "ret"):
+            CurrBlock.Instr.append(Instr)
+            Blocks.append(CurrBlock)
+            CurrBlock = BasicBlock()
         else:
-            curr_block.append(instr)
-    if curr_block:
-        blocks.append(curr_block)
-    return blocks
+            CurrBlock.Instr.append(Instr)
+    if CurrBlock.Instr:
+        Blocks.append(CurrBlock)
+    return Blocks
