@@ -21,8 +21,8 @@ class BasicBlock:
 	def __init__(self, instrs: Optional[List[Instruction]] = None) -> None:
 		self.Instr: List[Instruction] = [] if instrs is None else list(instrs)
 		
-		self.In: set[Value] = []
-		self.Out: set[Value] = []
+		self.In: set[Value] = set()
+		self.Out: set[Value] = set()
 
 
 class Function(TypedDict):
