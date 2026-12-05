@@ -1,8 +1,28 @@
-from typing import Any, Dict, List, TypedDict
+from typing import Any, Dict, List, Optional, TypedDict
 
 # A Bril instruction is represented as a dictionary with string keys.
 Instruction = Dict[str, Any]
-BasicBlock = List[Instruction]
+
+
+class Value:
+	"""A dataflow fact stored on a basic block."""
+	def __init__(self, val: str = "") -> None:
+		self.val = val
+
+	def __hash__(self): return hash(self.val)
+
+	def __eq__(self, other: Value, /) -> bool:
+		return self.val == other.val
+
+# TODO: We can only keep results of one analysis at a time
+# with this design, how can we change this to keep results
+# of multiple analysis pass? Do we even need it?
+class BasicBlock:
+	def __init__(self, instrs: Optional[List[Instruction]] = None) -> None:
+		self.Instr: List[Instruction] = [] if instrs is None else list(instrs)
+		
+		self.In: set[Value] = set()
+		self.Out: set[Value] = set()
 
 
 class Function(TypedDict):

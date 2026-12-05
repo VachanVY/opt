@@ -34,7 +34,7 @@ def __dce_v2_helper(BB: BasicBlock) -> bool:
     last_def = dict()
     to_remove = []
     
-    for instr in BB:
+    for instr in BB.Instr:
         # if a variable is used, remove from last_def
         for arg in instr.get("args", []):
             if arg in last_def:
@@ -52,12 +52,12 @@ def __dce_v2_helper(BB: BasicBlock) -> bool:
     
     # Remove collected instructions after iteration
     for instr in to_remove:
-        BB.remove(instr)
+        BB.Instr.remove(instr)
     
     return changed
 
 def __dce_v2(function: Function) -> bool:
-    BBs: list[list] = getBasicBlocks(function)
+    BBs: list[BasicBlock] = getBasicBlocks(function)
     changed = False
     for BB in BBs:
         changed |= __dce_v2_helper(BB)
@@ -66,7 +66,7 @@ def __dce_v2(function: Function) -> bool:
     if changed:
         new_instrs = []
         for BB in BBs:
-            new_instrs.extend(BB)
+            new_instrs.extend(BB.Instr)
         function["instrs"] = new_instrs
     
     return changed
