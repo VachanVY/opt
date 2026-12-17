@@ -1,4 +1,6 @@
-from typing import Any, Dict, List, Optional, TypedDict
+from typing import (
+	Any, Dict, List, Optional, TypedDict, 
+)
 
 # A Bril instruction is represented as a dictionary with string keys.
 Instruction = Dict[str, Any]
@@ -32,3 +34,6 @@ class Function(TypedDict):
 
 class Program(TypedDict):
 	functions: List[Function]
+
+
+DominatorTree = dict[BasicBlock, list[BasicBlock]]
