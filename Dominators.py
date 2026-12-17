@@ -64,6 +64,15 @@ def getDominatorsFunc(rpoOrder: list[BasicBlock]):
 # dom sets, then take the BB with max index in the RPO list.
 # ChatGPT told a simpler method... 
 # choose the strict dominator with the largest dominator set
+#
+# Why it works: strict doms of a BB form a chain (entry -> ... -> idom),
+# each one dominating the next, so the deepest one has the biggest set.
+#
+#     A          dom(D) = {A, B, D}
+#     |          strict doms of D = {A, B}
+#     B          |dom(A)| = 1, |dom(B)| = 2
+#    / \         => idom(D) = B
+#   C   D
 def _getImmStrictDom(
     BB: BasicBlock, 
     dom: dict[BasicBlock, set[BasicBlock]]
