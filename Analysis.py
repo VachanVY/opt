@@ -92,6 +92,18 @@ class AnalysisPass:
         Kill (KILL): A kill is an existing definition that
         becomes invalid because of a new assignment to the same variable
 
+        The idea: if a block assigns to a variable x, then every other
+        definition of x elsewhere in the function stops being valid
+        once you leave that block
+
+        TL;DR: Find the variables BB assigns to. Every instruction in
+        the function (including BB) that assigns to one of those
+        variables is killed
+
+        Don't consider any sort of direction stuff here 
+        (just remember the definition) like (In - Kills) or (Out - Kills) 
+        that is considered in the Analysis Pass itself.
+
         LHS = True:  all definitions in the function of variables defined in BB
         LHS = False: all expressions in the function that use a variable
                      defined in BB
@@ -422,4 +434,35 @@ if __name__ == "__main__":
 1. x = 10   x.1            x.3
 2. y = 20   y.1
 3. x = 30   x.3            x.1
+"""
+
+"""
+@f(a: int) {                 # a.0  (argument def)
+  B1:
+    x = const 1              # x.1
+    y = const 2              # y.2
+    jmp B2
+  B2:
+    x = add x y              # x.3
+    z = const 5              # z.4
+    br cond B3 B4
+  B3:
+    y = const 9              # y.5
+  B4:
+    x = const 7              # x.6
+}
+
+AllDefs = {a.0, x.1, y.2, x.3, z.4, y.5, x.6}
+defined (B2) = {"x", "z"}
+Every definition of x or z in the function gets killed: {x.1, x.3, x.6, z.4}
+
+The result includes B2's own definitions (x.3, z.4).
+That's harmless because of how it's used in transfer (reaching definitions):
+Out = Defs | (In - Kills)
+Say In(B2) = {a.0, x.1, y.2} (what reaches from B1):
+
+In - Kills = {a.0, x.1, y.2} - {x.1, x.3, x.6, z.4} = {a.0, y.2}. 
+x.1 is gone because B2 reassigned x.
+Defs(B2) = {x.3, z.4}, the last definition of each variable in B2.
+Out(B2) = {a.0, y.2, x.3, z.4}
 """
