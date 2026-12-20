@@ -20,8 +20,8 @@ class Value:
 # with this design, how can we change this to keep results
 # of multiple analysis pass? Do we even need it?
 class BasicBlock:
-	def __init__(self, instrs: Optional[List[Instruction]] = None) -> None:
-		self.Instr: List[Instruction] = [] if instrs is None else list(instrs)
+	def __init__(self, Instrs: Optional[List[Instruction]] = None) -> None:
+		self.Instrs: List[Instruction] = [] if Instrs is None else list(Instrs)
 		
 		self.In: set[Value] = set()
 		self.Out: set[Value] = set()

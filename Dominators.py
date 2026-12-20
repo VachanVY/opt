@@ -15,7 +15,7 @@ from Types import *
 
 # RPO is a toposort of a CFG with it's
 # backedges removed/ignored... (DAG)
-def __RPO(EntryBB: BasicBlock):
+def getReversePostOrderBBs(EntryBB: BasicBlock):
     visited: set[BasicBlock] = set()
     order: list[BasicBlock] = []
 
@@ -33,7 +33,7 @@ def __RPO(EntryBB: BasicBlock):
 
     return list(reversed(order))
 
-def getDominatorsFunc(rpoOrder: list[BasicBlock]):
+def getDominators(rpoOrder: list[BasicBlock]):
     # BB to Dominators
     dom: dict[BasicBlock, set[BasicBlock]] = {}
     EntryBB = rpoOrder[0]
@@ -233,7 +233,7 @@ if __name__ == "__main__":
             continue
 
         rpoOrder = __RPO(BBs[0])
-        dom = getDominatorsFunc(rpoOrder)
+        dom = getDominators(rpoOrder)
         domTree = makeDominanceTree(dom, rpoOrder)
 
         print(f"@{Func['name']}")
