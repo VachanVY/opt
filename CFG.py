@@ -9,26 +9,26 @@ def getBasicBlocks(Function: Function) -> list[BasicBlock]:
     Blocks: list[BasicBlock] = []
     for Instr in Function["instrs"]:
         if "label" in Instr or Instr.get("op") == "label":
-            if CurrBlock.Instr:
+            if CurrBlock.Instrs:
                 Blocks.append(CurrBlock)
             CurrBlock = BasicBlock([Instr])
         elif Instr.get("op") in ("jmp", "br", "ret"):
-            CurrBlock.Instr.append(Instr)
+            CurrBlock.Instrs.append(Instr)
             Blocks.append(CurrBlock)
             CurrBlock = BasicBlock()
         else:
-            CurrBlock.Instr.append(Instr)
-    if CurrBlock.Instr:
+            CurrBlock.Instrs.append(Instr)
+    if CurrBlock.Instrs:
         Blocks.append(CurrBlock)
 
     for Idx, BB in enumerate(Blocks):
-        labelToBB[BB.Instr[0].get("label", f"_bb{Idx}")] = BB
+        labelToBB[BB.Instrs[0].get("label", f"_bb{Idx}")] = BB
     return Blocks
 
 
 # O(N) O(N)
 def getSuccessors(BB: BasicBlock) -> list[BasicBlock]:
-    Last = BB.Instr[-1] if BB.Instr else {}
+    Last = BB.Instrs[-1] if BB.Instrs else {}
     Op = Last.get("op")
     if Op in ("jmp", "br"):
         # jmp has one label, br has two (true, false).

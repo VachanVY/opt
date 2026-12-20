@@ -42,7 +42,7 @@ class AnalysisPass:
         self.AllDefs: list[Instruction] = list(self.ArgDefs)
         self.AllExprs: list[Instruction] = []
         for BB in BBs:
-            for Instr in BB.Instr:
+            for Instr in BB.Instrs:
                 if "dest" in Instr:
                     self.AllDefs.append(Instr)
                 if isExpr(Instr):
@@ -68,13 +68,13 @@ class AnalysisPass:
         if LHS:
             # later definitions overwrite earlier ones
             lastDef: dict[str, Instruction] = {}
-            for Instr in order(BB.Instr):
+            for Instr in order(BB.Instrs):
                 if "dest" in Instr:
                     lastDef[Instr["dest"]] = Instr
             return set(self.defToValue(I) for I in lastDef.values())
 
         exprs: dict[Value, Instruction] = {}
-        for Instr in order(BB.Instr):
+        for Instr in order(BB.Instrs):
             if isExpr(Instr):
                 exprs[exprToValue(Instr)] = Instr
             if "dest" in Instr:
@@ -109,7 +109,7 @@ class AnalysisPass:
                      defined in BB
         """
         defined: set[str] = set(
-            Instr["dest"] for Instr in order(BB.Instr) if "dest" in Instr
+            Instr["dest"] for Instr in order(BB.Instrs) if "dest" in Instr
         )
         if LHS:
             return set(
@@ -129,7 +129,7 @@ class AnalysisPass:
         """
         uses: set[Value] = set()
         defined: set[str] = set()
-        for Instr in order(BB.Instr):
+        for Instr in order(BB.Instrs):
             for arg in Instr.get("args", []):
                 if arg not in defined:
                     uses.add(Value(arg))
@@ -306,7 +306,7 @@ class ConstPropagation(AnalysisPass):
         PrevOut = BB.Out.copy()
 
         Env = self.__toDict(BB.In)
-        for Instr in BB.Instr:
+        for Instr in BB.Instrs:
             if "dest" in Instr:
                 Env[Instr["dest"]] = self.__evaluate(Instr, Env)
         BB.Out = self.__toSet(Env)
