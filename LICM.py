@@ -4,7 +4,7 @@ from Dominators import (
     getReversePostOrderBBs,
     getDominators,
 )
-# from Analysis import (...)
+# from Analysis import ...
 
 def __getNodesInCycle(
     EntryBB: BasicBlock
@@ -15,22 +15,28 @@ def __getNodesInCycle(
     visited: dict[BasicBlock, int] = {}
 
     def dfs(BB: BasicBlock):
-        visited[BB] = 2
+        # In recursion stack path
+        visited[BB] = 1
 
         for IterBB in getSuccessors(BB):
+            # IterBB in recursion stack path;
+            # met again... cycle
             if (IterBB in visited[IterBB] and
-                visited[IterBB] == 2):
+                visited[IterBB] == 1):
                 # (latch, header)
                 return (BB, IterBB)
             
+            # IterBB visited but not in the recursion
+            # stack path... not a cycle
             if (IterBB in visited[IterBB] and 
-                visited[IterBB] == 1):
+                visited[IterBB] == 2):
                 return None
             
             if (BackEdgesBB := dfs(IterBB)) is not None:
                 return BackEdgesBB
 
-        visited[BB] = 1
+        # Done with recursion for this BB
+        visited[BB] = 2
         return None
     
     return dfs(EntryBB)
